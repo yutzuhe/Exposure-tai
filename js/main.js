@@ -13,6 +13,7 @@
         renderSnapshots();
         renderTacticsWidgets();
         updateTotals();
+        renderRestorePoint();
         fetchUsdExchangeRate();
         flushPendingToast();
         setTimeout(() => { isAppReady = true; }, 800);

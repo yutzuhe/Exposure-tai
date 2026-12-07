@@ -14,6 +14,7 @@
     var SCHEMA_VERSION = 1;
     var SECRET_STATE_KEYS = ['gasToken', 'apiToken', 'token'];   /* 金鑰絕不該出現在狀態、備份或雲端資料裡 */
     var META_STATE_KEYS = ['backupVersion', 'exportedAt', 'restorePointReason', 'restorePointAt', 'sandboxMode'];   /* 匯出檔／還原點附加的說明欄位，不屬於資料本身 */
+    var LEGACY_STATE_KEYS = ['futures'];   /* 已經拿掉的功能（期貨專區）留在舊備份裡的欄位：匯入時直接丟掉，不再帶進資料 */
     var SCHEMA_LIST_LABELS = { accounts: '帳戶', debts: '負債', stocks: '持股', funds: '基金', notes: '筆記', history: '快照' };
     function isPlainObject(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
     /* 沒有、或不是「非負整數」＝最舊的格式（0）；壞值不信任，從頭整理 */
@@ -40,11 +41,12 @@
         return notes;
     }
     var SCHEMA_MIGRATIONS = [{ from: 0, to: 1, run: migrateLegacyToV1 }];
-    /* 不論版本，一律清掉金鑰與附加說明欄位（冪等） */
+    /* 不論版本，一律清掉金鑰、附加說明欄位與已移除功能的舊欄位（冪等） */
     function sanitizeState(s) {
         var notes = [];
         SECRET_STATE_KEYS.forEach(function(k) { if (Object.prototype.hasOwnProperty.call(s, k)) { delete s[k]; if (notes.indexOf('已移除資料裡不該存在的金鑰欄位') < 0) notes.push('已移除資料裡不該存在的金鑰欄位'); } });
         META_STATE_KEYS.forEach(function(k) { delete s[k]; });
+        LEGACY_STATE_KEYS.forEach(function(k) { delete s[k]; });
         return notes;
     }
     /* 把任何版本的資料升到 target（預設＝目前版本）。不改動傳入的物件。

@@ -128,17 +128,18 @@
         var exportState = Object.assign({}, state, { backupVersion: 'v17.6-broker-management', exportedAt: new Date().toISOString() });
         var blob = new Blob([JSON.stringify(exportState, null, 2)], { type: "application/json" }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
         a.download = `exposure_backup_v17_6_${getLocalDateString()}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        markBackupDone('file');   /* 記下「上次備份」時間（這台裝置自己的紀錄，不放進備份檔） */
     }
     
     function importFromFile(event) {
         var file = event.target.files[0]; if (!file) return; var reader = new FileReader();
         reader.onload = async function(e) { 
             try { 
-                var incoming = normalizeStateShape(migrateIncoming(JSON.parse(e.target.result), '備份檔')); 
-                if (!(await confirmDialog(`即將匯入備份檔並覆蓋目前資料，確定繼續嗎？`, { title: '匯入備份檔', okText: '匯入並覆蓋', danger: true }))) return;
-                createRestorePoint('before-import');
-                schemaLocked = false;
-                Object.assign(state, cfSettingDefaults(), incoming); state.lastPriceSyncTime = incoming.lastPriceSyncTime || null; state.sandboxMode = false; saveData(); showToastAfterReload('已匯入備份檔。', 'success'); location.reload(); 
+                var rawObj = JSON.parse(e.target.result), exportedAt = (rawObj && typeof rawObj === 'object') ? rawObj.exportedAt : undefined;   /* 匯出時間要在整理資料之前讀（整理會把這類說明欄位拿掉） */
+                var incoming = normalizeStateShape(migrateIncoming(rawObj, '備份檔')), sumIn = bkSummary(incoming); sumIn.exportedAt = bkTime(exportedAt);
+                var preview = '即將匯入備份檔並覆蓋目前資料：\n\n' + bkCompareText(sumIn, bkSummary(state), '備份檔') + '\n\n覆蓋前會自動留一份還原點，可以在「備份與成長」頁還原回來。確定繼續嗎？';
+                if (!(await confirmDialog(preview, { title: '匯入備份檔', okText: '匯入並覆蓋', danger: true }))) return;
+                applyIncomingState(incoming, 'before-import', '已匯入備份檔。');
             } catch(err) { showToast("檔案讀取失敗：" + err.message, 'error'); } finally { event.target.value = ''; }
         };
         reader.readAsText(file);

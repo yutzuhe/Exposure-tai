@@ -289,11 +289,12 @@
         updateFleetStatus(netWorth); updateDrawdown(netWorth); updateSimulator(netWorth, totalExp, ratioRaw); 
         checkAndRenderQuests(netWorth, runwayMonths, debtRatio, ratioRaw);
         renderRebalanceWidget(totalCashSum, totalInv);
+        renderBackupStatus();
         var cashflow = refreshCashflow();   /* 現金流預報：要等 updateDynamicBuffer 算好安全水位之後 */
         lastNextActionInput = { netWorth: netWorth, totalExp: totalExp, totalInv: totalInv, cash: totalCashSum, debt: totalDebt, pledge: totalPledgeSum, collateral: collateralTotal,
             unpledgedStock: stressPortfolio(stressPositions, 0).unpledgedStock, targetPct: parseFloat(state.effectiveTargetRatio) || 100, tolerance: parseFloat(state.toleranceRatio) || 5,
             safeLine: state.dynamicSafeLine || 0, rebalanceTargetInv: state.rebalanceTargetInv, newFunds: 0,
-            cashflow: cashflow, cashSoon: cfSoonText(cashflow, 3) };
+            cashflow: cashflow, cashSoon: [cfSoonText(cashflow, 3), pendingNoteText(cashflow.pending, 2)].filter(Boolean).join('　') };
         refreshNextAction();
 
         var elTicker = document.getElementById('ui-ticker-text');

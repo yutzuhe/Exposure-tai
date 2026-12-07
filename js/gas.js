@@ -70,7 +70,7 @@
                 var res = await gasFetch(gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) }, 30000); result = await res.json();
                 if (result && result.status === 'unauthorized') throw new Error('這個 GAS 需要金鑰，請在金鑰欄位填入。');
             }
-            if (result.status === "success") showToast("資料已安全備份至雲端。", 'success', { icon: '☁️' }); else showToast("備份失敗。", 'error'); } catch(e) { showToast("連線失敗：" + e.message, 'error'); } finally { if(btn) { btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> 上傳備份'; btn.disabled = false; } }
+            if (result.status === "success") { markBackupDone('cloud'); showToast("資料已安全備份至雲端。", 'success', { icon: '☁️' }); } else showToast("備份失敗。", 'error'); } catch(e) { showToast("連線失敗：" + e.message, 'error'); } finally { if(btn) { btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> 上傳備份'; btn.disabled = false; } }
     }
 
     async function syncFromCloud() {

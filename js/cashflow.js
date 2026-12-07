@@ -99,6 +99,9 @@ function dividendNote(stock, todayStr) {
     return '預計 ' + cfShortDate(plan.date) + ' 入帳約 ' + cfMoneyText(plan.amount) + '（稅前）' + every;
 }
 
+/* 這筆借款這個月已經在「待確認」按過已繳款或略過（debt.lastPaidMonth ＝ 'YYYY-MM'）→ 那個月的扣款不再排進預報（不然今天到期的會被算兩次） */
+function cfPaidMonth(d, dn) { return typeof d.lastPaidMonth === 'string' && d.lastPaidMonth !== '' && cfDateStr(dn).slice(0, 7) === d.lastPaidMonth; }
+
 /* 預報的警示等級：現金會變成負的 → 有填每月收入才算 alert（沒填收入的預報只有支出，不能保證真的不夠，只給 watch）；會低於安全水位 → watch */
 function cfLevel(cf) {
     if (!cf || !cf.ok) return '';
@@ -129,7 +132,7 @@ function buildCashflow(inp) {
             var interest = cfMoney(d.principal) * (cfMoney(d.rate) / 100) / 12;
             if (!(interest > 0)) return;
             var dp = cfDay(d.payDay, 0); if (!dp) { dp = defaultDay; res.usesDefaultDay = true; }
-            cfMonthly(dp, from, to).forEach(function(dn) { add(dn, 'pledge', cfName(d.name, '質押') + ' 利息', -interest); });
+            cfMonthly(dp, from, to).filter(function(dn) { return !cfPaidMonth(d, dn); }).forEach(function(dn) { add(dn, 'pledge', cfName(d.name, '質押') + ' 利息', -interest); });
         } else {
             var L = creditLoanStatus(d, inp.today);
             if (L.done || !(L.pmt > 0) || !(L.remaining > 0)) return;
@@ -138,7 +141,7 @@ function buildCashflow(inp) {
                 for (var k = L.paid; k < L.total; k++) { var dn2 = cfMonthDate(fp.y, fp.m - 1, k, fp.d); if (dn2 > to) break; dates.push(dn2); }
             } else {
                 var dc = cfDay(d.payDay, 0); if (!dc) { if (fp) dc = fp.d; else { dc = defaultDay; res.usesDefaultDay = true; } }
-                dates = cfMonthly(dc, from, to, L.remaining);
+                dates = cfMonthly(dc, from, to, 0).filter(function(dn) { return !cfPaidMonth(d, dn); }).slice(0, L.remaining);
             }
             dates.forEach(function(dn) { add(dn, 'credit', nm, -L.pmt); });
         }
@@ -202,8 +205,9 @@ function cashflowInputFromState(days) {
 /* 現金流量分頁／手機底部導覽上的小圓點：alert 色＝預計現金不夠付（有填收入時）、watch 色＝可能不夠付或會低於安全水位 */
 function renderCashflowDot(cf) {
     var level = cf && cf.ok ? cf.level : '';
+    if (!level && cf && cf.ok && cf.pending && cf.pending.length) level = 'todo';     /* 現金沒事、但有款項等著確認 */
     document.querySelectorAll('[data-cf-nav]').forEach(function(el) {
-        var label = '現金流量' + (level === 'alert' ? '（預計現金不夠付，請看提醒）' : (level === 'watch' ? '（預計現金偏緊，請看提醒）' : ''));
+        var label = '現金流量' + (level === 'alert' ? '（預計現金不夠付，請看提醒）' : (level === 'watch' ? '（預計現金偏緊，請看提醒）' : (level === 'todo' ? '（有款項待確認）' : '')));
         if (level) el.setAttribute('data-cf-dot', level); else el.removeAttribute('data-cf-dot');
         if (el.classList.contains('bottom-nav-item')) el.setAttribute('aria-label', label);
         else if (level) el.setAttribute('title', label); else el.removeAttribute('title');
@@ -239,7 +243,9 @@ function renderCashflowCard(cf, all) {
 /* 每次 updateTotals 呼叫：畫好現金流量分頁與導覽圓點，回傳 90 天的預報（給「下一步行動」用） */
 function refreshCashflow() {
     var all = buildCashflow(cashflowInputFromState(90));
+    all.pending = pendingItems(pendingInputFromState());       /* 日期到了、還沒確認的股利與借款（js/pending.js） */
     renderCashflowDot(all);
+    renderPendingCard(all.pending);
     var days = cfRangeOf(state.cfRange);
     renderCashflowCard(days === 90 ? all : buildCashflow(cashflowInputFromState(days)), all);
     return all;
