@@ -146,6 +146,15 @@
             </div>
         </div>
 
+        <!-- 太久沒備份的提醒：資料只存在這台裝置的瀏覽器裡 -->
+        <div class="bk-banner" id="bk-banner" role="status" hidden>
+            <span class="bk-banner-text" id="bk-banner-text"></span>
+            <span class="bk-banner-actions">
+                <button type="button" class="btn-add" onclick="bkDownloadNow()"><i class="fa-solid fa-download" aria-hidden="true" style="margin-right:6px;"></i>立即下載備份</button>
+                <button type="button" class="btn-add bk-later" onclick="snoozeBackupReminder()">3 天後再提醒</button>
+            </span>
+        </div>
+
         <!-- 下一步行動：把維持率、曝險、活水水位、本月新增資金合成「一個」建議 -->
         <section class="card next-action" id="ui-next-action" data-level="info" aria-labelledby="ui-na-title">
             <div class="na-eyebrow"><span class="na-label">下一步</span><span class="risk-status status-info" id="ui-na-badge">資料待填</span></div>
@@ -169,7 +178,7 @@
             <button type="button" class="nav-tab" data-cf-nav onclick="showTab('tab-cashflow')"><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i>現金流量</button>
             <button type="button" class="nav-tab advanced-nav" title="戰術中樞" onclick="showTab('tab-tactics')"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i>策略工具</button>
             <button type="button" class="nav-tab advanced-nav" title="風險情境" onclick="showTab('tab-risk')"><i class="fa-solid fa-shield-virus" aria-hidden="true"></i>壓力測試</button>
-            <button type="button" class="nav-tab" title="雲端與PWA" onclick="showTab('tab-settings')"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>備份與成長</button>
+            <button type="button" class="nav-tab" title="雲端與PWA" data-bk-nav="雲端與PWA" onclick="showTab('tab-settings')"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>備份與成長</button>
         </div>
     </nav>
 
@@ -324,6 +333,17 @@
                         <div class="summary-cell val" id="ui-cashflow-credit" data-val="0">$0</div>
                     </div>
                 </div>
+            </div>
+
+            <!-- 待確認：日期到了、還沒記進現金的股利與借款，一鍵確認（js/pending.js） -->
+            <div class="card pd-card blur-target bento-span-4" id="pd-card" hidden>
+                <div class="section-header" style="margin-bottom: 10px;">
+                    <div class="section-title" style="color: var(--accent-blue);"><span>🔔 待確認<small class="alias">日期到了、還沒記進現金的款項</small></span><span class="pd-count" id="pd-count"></span></div>
+                </div>
+                <p class="pd-help" id="pd-help"></p>
+                <div class="pd-account"><label for="pd-account">更新哪個帳戶</label><select id="pd-account" class="inv-select" onchange="setPendingAccount(this.value)"></select></div>
+                <div class="pd-list" id="pd-list"></div>
+                <div class="pd-undo" id="pd-undo" role="status" hidden><span id="pd-undo-text"></span><button type="button" class="btn-add" onclick="undoPending()">復原</button></div>
             </div>
 
             <!-- 未來現金流：把借款扣款日、預計股利、每月收支依日期排出來，提前看到哪天現金會不夠 -->
@@ -722,10 +742,21 @@
 
             <div class="card bento-span-4">
                 <div class="section-title"><span>💾 本機備份與還原點<small class="alias">本地終端備份</small></span></div>
+                <div class="bk-status" id="bk-status" role="status"></div>
+                <div class="bk-remind"><label for="bk-remind">太久沒備份時提醒我</label>
+                    <select id="bk-remind" class="inv-select" onchange="setBackupRemind(this.value)">
+                        <option value="7">每 7 天</option><option value="14">每 14 天</option><option value="30">每 30 天</option><option value="0">不要提醒</option>
+                    </select>
+                </div>
                 <div style="display:flex; flex-direction:column; gap:10px; margin-top: 12px;">
                     <button class="btn-action" style="margin-top:0; background-color: rgba(var(--ov), 0.1); color: var(--text-main); border:1px solid rgba(var(--ov), 0.2);" onclick="exportToFile()"><i class="fa-solid fa-download" style="margin-right:8px;"></i>下載備份檔 (.json)</button>
                     <button class="btn-action" style="margin-top:0; background-color: transparent; border: 1px dashed var(--text-sub); color: var(--text-sub);" onclick="document.getElementById('import-file').click()"><i class="fa-solid fa-folder-open" style="margin-right:8px;"></i>讀取本地備份檔</button>
                     <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importFromFile(event)">
+                </div>
+                <div class="bk-restore" id="bk-restore">
+                    <div class="bk-rp-title" id="bk-rp-title"></div>
+                    <div class="bk-rp-meta" id="bk-rp-meta"></div>
+                    <button type="button" class="btn-add" id="bk-rp-btn" hidden onclick="restoreFromRestorePoint()"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true" style="margin-right:6px;"></i>還原到這個還原點</button>
                 </div>
             </div>
 
@@ -895,7 +926,7 @@
     <button type="button" class="bottom-nav-item" data-cf-nav aria-label="現金流量" onclick="showTab('tab-cashflow')"><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i><span>現金流</span></button>
     <button type="button" class="bottom-nav-item advanced-nav" aria-label="策略工具（戰術中樞）" onclick="showTab('tab-tactics')"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span>策略工具</span></button>
     <button type="button" class="bottom-nav-item advanced-nav" aria-label="壓力測試（風險情境）" onclick="showTab('tab-risk')"><i class="fa-solid fa-shield-virus" aria-hidden="true"></i><span>壓力測試</span></button>
-    <button type="button" class="bottom-nav-item" aria-label="備份成長（雲端與PWA）" onclick="showTab('tab-settings')"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>備份成長</span></button>
+    <button type="button" class="bottom-nav-item" aria-label="備份成長（雲端與PWA）" data-bk-nav="備份成長（雲端與PWA）" onclick="showTab('tab-settings')"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>備份成長</span></button>
 </nav>
 
 <dialog id="broker-manager-dialog" class="broker-manager-dialog" aria-labelledby="broker-manager-title">
@@ -932,6 +963,7 @@
 <script src="js/pwa.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/gas.js"></script>
+<script src="js/backup.js"></script>
 <script src="js/lifecycle.js"></script>
 <script src="js/history.js"></script>
 <script src="js/snapshots.js"></script>
@@ -939,6 +971,7 @@
 <script src="js/pnl.js"></script>
 <script src="js/report.js"></script>
 <script src="js/cashflow.js"></script>
+<script src="js/pending.js"></script>
 <script src="js/next-action.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/main.js"></script>
