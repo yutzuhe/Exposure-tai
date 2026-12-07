@@ -393,10 +393,44 @@
         .cf-set-grid { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
         .cf-set-grid .cost-field { justify-content:space-between; }
         .cf-note { margin:10px 0 0; font-size:11.5px; line-height:1.6; color:var(--text-sub); }
+        .bk-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin:0 0 12px; padding:10px 14px; border-radius:12px; border:1px solid var(--border-color); border-left:3px solid var(--status-watch); background:rgba(var(--accent-orange-rgb), 0.1); }
+        .bk-banner[hidden] { display:none; }
+        .bk-banner-text { flex:1 1 260px; font-size:13px; line-height:1.55; font-weight:700; color:var(--text-main); }
+        .bk-banner-actions { display:flex; flex-wrap:wrap; gap:8px; }
+        .bk-later { background:transparent; color:var(--text-sub); border-color:var(--border-color); }
+        .bk-status { margin:10px 0 0; font-size:12.5px; line-height:1.6; color:var(--text-sub); }
+        .bk-remind { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; font-size:12.5px; font-weight:700; color:var(--text-sub); }
+        .bk-restore { margin-top:14px; padding:10px 12px; border:1px dashed var(--border-color); border-radius:12px; background:rgba(var(--well-rgb), calc(0.22 * var(--well-k))); }
+        .bk-rp-title { font-size:13px; font-weight:800; color:var(--text-main); }
+        .bk-rp-meta { margin:4px 0 8px; font-size:12px; line-height:1.6; color:var(--text-sub); }
+        .bk-restore .btn-add[hidden] { display:none; }
+        .nav-tab[data-bk-dot], .bottom-nav-item[data-bk-dot] { position:relative; }
+        .nav-tab[data-bk-dot]::after, .bottom-nav-item[data-bk-dot]::after { content:''; position:absolute; top:6px; right:8px; width:8px; height:8px; border-radius:50%; background:var(--status-watch); }
+        .bottom-nav-item[data-bk-dot]::after { top:2px; right:auto; left:calc(50% + 8px); }
+        /* 待確認（js/pending.js） */
+        .pd-card[hidden] { display:none; }
+        .pd-count { margin-left:8px; font-size:12px; font-weight:800; color:var(--text-sub); }
+        .pd-count:empty { display:none; }
+        .pd-help { margin:0 0 10px; font-size:12.5px; line-height:1.55; color:var(--text-sub); }
+        .pd-account { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; font-size:13px; font-weight:700; }
+        .pd-account select { max-width:62%; }
+        .pd-row { display:flex; flex-direction:column; gap:8px; padding:10px 6px; border-top:1px dashed rgba(var(--ov), 0.1); }
+        .pd-name { font-size:14px; font-weight:800; color:var(--text-main); }
+        .pd-sub { margin-top:2px; font-size:12px; line-height:1.5; color:var(--text-sub); }
+        .pd-act { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+        .pd-amt-wrap { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-sub); }
+        .pd-amt { width:110px; }
+        .pd-ok { border-color:rgba(var(--accent-blue-rgb), 0.5); background:rgba(var(--accent-blue-rgb), 0.12); color:var(--text-main); }
+        .pd-skip { color:var(--text-sub); }
+        .pd-ok:disabled, .pd-skip:disabled, .pd-amt:disabled { opacity:0.5; cursor:not-allowed; }
+        .pd-undo { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:9px 12px; border-radius:10px; border-left:3px solid var(--status-info); background:rgba(var(--ov), 0.05); font-size:12.5px; line-height:1.5; color:var(--text-main); }
+        .pd-undo[hidden] { display:none; }
+        .pd-undo button { flex:none; white-space:nowrap; }
         .nav-tab[data-cf-dot], .bottom-nav-item[data-cf-dot] { position:relative; }
         .nav-tab[data-cf-dot]::after, .bottom-nav-item[data-cf-dot]::after { content:''; position:absolute; top:6px; right:8px; width:8px; height:8px; border-radius:50%; background:var(--status-watch); }
         .bottom-nav-item[data-cf-dot]::after { top:2px; right:auto; left:calc(50% + 8px); }
         .nav-tab[data-cf-dot="alert"]::after, .bottom-nav-item[data-cf-dot="alert"]::after { background:var(--status-alert); }
+        .nav-tab[data-cf-dot="todo"]::after, .bottom-nav-item[data-cf-dot="todo"]::after { background:var(--status-info); }
         .pnl-line { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:2px 14px; font-size:13px; font-weight:800; line-height:1.4; min-width:0; }
         .pnl-line:empty { display:none; }
         .pnl-label { font-size:11px; font-weight:700; color:var(--text-sub); }
